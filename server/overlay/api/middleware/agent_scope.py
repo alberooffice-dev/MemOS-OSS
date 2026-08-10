@@ -124,6 +124,16 @@ class AgentScope:
     def may_write(self, cube_id: str) -> bool:
         return self.is_admin or cube_id in self.writable
 
+    @property
+    def user_context_cube_id(self) -> str | None:
+        return self.meta.get("user_context")
+
+    def user_context_cube(self) -> str | None:
+        return self.meta.get("user_context")
+
+    def may_publish_user_context(self, cube_id: str) -> bool:
+        return cube_id is not None and cube_id == self.meta.get("user_context")
+
     def default_read_cubes(self) -> list[str]:
         """Cubes to search when the request names none.
 
