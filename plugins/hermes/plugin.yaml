@@ -1,0 +1,34 @@
+name: memos-server
+version: 0.1.0
+description: >-
+  MemOS Server — shared multi-agent memory for hermes-agent. Talks to a
+  self-hosted MemOS server over the scoped /agent/* API, so several agents on
+  several hosts share one memory with per-agent cube isolation and a shared
+  skill library. Identity and cube access are decided server-side from the API
+  key, not asserted by the client.
+
+author: MemTensor
+homepage: https://github.com/MemTensor/MemOS
+
+# The hermes-agent host has no pip-install step. This adapter is standard
+# library only (urllib.request) — no bridge subprocess, no local database.
+pip_dependencies: []
+
+# Secrets are read from the environment rather than a config file so a host can
+# be provisioned with nothing but an env var. MEMOS_SERVER_URL and
+# MEMOS_API_KEY are required; `is_available()` returns False without them and
+# the host skips the provider.
+requires_env:
+  - MEMOS_SERVER_URL
+  - MEMOS_API_KEY
+
+# Lifecycle hooks this provider overrides, declared so the host can wire them
+# eagerly. Matches the method names in `agent.memory_provider.MemoryProvider`.
+hooks:
+  - on_turn_start
+  - sync_turn
+  - queue_prefetch
+  - prefetch
+  - on_pre_compress
+  - on_session_switch
+  - on_session_end
