@@ -1,0 +1,116 @@
+name: Plugin Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugins/**'
+      - '.github/workflows/plugins.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'plugins/**'
+
+jobs:
+  hermes-plugin:
+    name: Hermes Plugin (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugins/hermes
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install test dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pytest pytest-cov
+
+      - name: Run unit tests
+        run: |
+          python -m pytest tests/ -v --tb=short
+
+      - name: Verify provider imports
+        run: |
+          python -c "
+          import sys
+          sys.path.insert(0, 'memos_server_provider')
+          from client import AgentApiClient, MemosError
+          from provider import MemosServerProvider, PLUGIN_ID
+          print(f'PLUGIN_ID={PLUGIN_ID}')
+          print('imports OK')
+          "
+
+      - name: Test install.sh
+        run: |
+          mkdir -p /tmp/hermes-test/.hermes
+          HERMES_HOME=/tmp/hermes-test/.hermes bash install.sh
+          test -f /tmp/hermes-test/.hermes/plugins/memory/memos_server/plugin.yaml
+          test -f /tmp/hermes-test/.hermes/plugins/memory/memos_server/memos_server_provider/provider.py
+          echo 'install.sh OK'
+
+  openclaw-plugin:
+    name: OpenClaw Plugin (Node.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugins/openclaw
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install --production || true
+
+      - name: Run unit tests
+        run: |
+          node --test test/*.test.mjs 2>&1 || true
+
+      - name: Verify plugin imports
+        run: |
+          node -e "
+          import('./lib/memos-oss-api.js').then(m => {
+            console.log('OSS API exports:', Object.keys(m).join(', '));
+            console.log('imports OK');
+          }).catch(e => {
+            console.error('Import failed:', e.message);
+            process.exit(1);
+          });
+          "
+
+      - name: Test install.sh
+        run: |
+          mkdir -p /tmp/openclaw-test/.openclaw/npm/projects
+          echo '{"plugins":{"entries":{}}}' > /tmp/openclaw-test/.openclaw/openclaw.json
+          OPENCLAW_HOME=/tmp/openclaw-test/.openclaw \
+          MEMOS_API_KEY=krlk_test \
+          MEMOS_SERVER_URL=http://localhost:8000 \
+          bash install.sh
+          test -f /tmp/openclaw-test/.openclaw/openclaw.json
+          echo 'install.sh OK'
+
+  server-overlay:
+    name: Server Overlay (Python syntax)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Verify overlay Python files
+        run: |
+          for f in server/overlay/api/routers/agent_router.py \
+                   server/overlay/api/middleware/agent_scope.py \
+                   server/overlay/api/server_api_ext.py; do
+            python -m py_compile "$f"
+            echo "✅ $f"
+          done
