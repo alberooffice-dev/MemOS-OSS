@@ -18,8 +18,8 @@ set -euo pipefail
 
 OPENCLAW_HOME="${OPENCLAW_HOME:-$HOME/.openclaw}"
 CONFIG="$OPENCLAW_HOME/openclaw.json"
-PLUGIN_ID="memos-cloud-openclaw-plugin"
-DEST="$OPENCLAW_HOME/npm/projects/memtensor-${PLUGIN_ID}-local/node_modules/@memtensor/${PLUGIN_ID}"
+PLUGIN_ID="memos-oss-plugin"
+DEST="$OPENCLAW_HOME/npm/projects/openclaw-${PLUGIN_ID}-local/node_modules/@memtensor/${PLUGIN_ID}"
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 log() { printf "\033[1;36m[install:memos-openclaw]\033[0m %s\n" "$*"; }

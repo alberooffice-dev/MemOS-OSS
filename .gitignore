@@ -244,3 +244,4 @@ test_file_pipeline.py
 .ai-tasks/
 openspecs/
 dist/
+!plugins/openclaw/lib/

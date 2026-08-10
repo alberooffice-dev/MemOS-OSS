@@ -429,7 +429,7 @@ async function maybeFilterRecallData(cfg, data, userPrompt, log, ctx) {
 }
 
 export default {
-  id: "memos-cloud-openclaw-plugin",
+  id: "memos-oss",
   name: "MemOS Cloud OpenClaw Plugin",
   description: "MemOS Cloud recall + add memory via lifecycle hooks",
   kind: "lifecycle",
