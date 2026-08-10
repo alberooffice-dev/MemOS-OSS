@@ -67,7 +67,7 @@ class MemosServerProvider(MemoryProvider):
     def __init__(self, client: AgentApiClient | None = None) -> None:
         self._top_k = int(os.environ.get("MEMOS_RECALL_TOP_K", "8"))
         self._mode = os.environ.get("MEMOS_RECALL_MODE", "fast")
-        self._timeout = float(os.environ.get("MEMOS_TIMEOUT_MS", "1200")) / 1000.0
+        self._timeout = float(os.environ.get("MEMOS_TIMEOUT_MS", "8000")) / 1000.0
         self._flush_every = int(os.environ.get("MEMOS_FLUSH_EVERY_MESSAGES", "12"))
 
         self.client = client or AgentApiClient(
@@ -265,6 +265,39 @@ class MemosServerProvider(MemoryProvider):
                 "description": "List skills published to the shared skill cube.",
                 "parameters": {"type": "object", "properties": {}},
             },
+            {
+                "name": "memos_publish_user_context",
+                "description": (
+                    "Publish a deliberate claim into the shared user-context cube. "
+                    "Use for decisions, preferences, corrections, verified facts, or "
+                    "handoffs that other agents should know. Never use for secrets, "
+                    "balances, or volatile state."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "type": {
+                            "type": "string",
+                            "enum": ["decision", "preference", "correction", "verified-fact", "handoff"],
+                        },
+                        "content": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                            "description": "1-3 short lines, ≤200 chars each.",
+                        },
+                        "source": {
+                            "type": "string",
+                            "enum": ["user-explicit", "live-check", "reviewed-doc"],
+                        },
+                        "confidence": {"type": "string", "enum": ["confirmed"]},
+                        "validity": {
+                            "type": "string",
+                            "description": "'permanent' or ISO date YYYY-MM-DD for review.",
+                        },
+                    },
+                    "required": ["type", "content", "source", "confidence", "validity"],
+                },
+            },
         ]
 
     def handle_tool_call(self, tool_name: str, args: dict[str, Any], **_kwargs: Any) -> str:
@@ -296,6 +329,19 @@ class MemosServerProvider(MemoryProvider):
                 if not skills:
                     return "No shared skills available."
                 return "\n".join(f"- {n}: {d}" for n, d in skills)
+
+            if tool_name == "memos_publish_user_context":
+                res = self.client.publish_user_context(
+                    {
+                        "type": args["type"],
+                        "content": args["content"],
+                        "source": args["source"],
+                        "confidence": args["confidence"],
+                        "validity": args["validity"],
+                        "session_id": self._session_id,
+                    }
+                )
+                return "Published to shared context."
 
             return f"Unknown tool: {tool_name}"
         except (MemosError, KeyError, ValueError) as e:

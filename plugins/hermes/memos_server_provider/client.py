@@ -22,7 +22,7 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_TIMEOUT_S = 1.2
+DEFAULT_TIMEOUT_S = 5.0
 
 
 class MemosError(RuntimeError):
@@ -88,6 +88,20 @@ class AgentApiClient:
 
     def skills(self, cube_id: str) -> dict[str, Any]:
         return self.request("POST", "/agent/skills", {"mem_cube_id": cube_id})
+
+    def publish_user_context(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Publish a deliberate claim into the shared user-context cube.
+
+        Schema (``UserContextPublishRequest``):
+
+            type        — "decision" | "preference" | "correction" | "verified-fact" | "handoff"
+            content     — list[str], 1-3 lines, ≤200 chars each, ≤500 total
+            source      — "user-explicit" | "live-check" | "reviewed-doc"
+            confidence  — "confirmed"
+            validity    — "permanent" | ISO date (YYYY-MM-DD)
+            session_id  — optional
+        """
+        return self.request("POST", "/agent/publish_user_context", payload)
 
     # ─── Transport ──────────────────────────────────────────────────────────
 
