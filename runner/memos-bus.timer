@@ -1,0 +1,21 @@
+[Unit]
+Description=Опрос шины задач MemOS каждые 5 минут
+Documentation=https://github.com/alberooffice-dev/MemOS-OSS/blob/ops/agent-bus/BUS.md
+
+[Timer]
+# Первый прогон через минуту после загрузки — чтобы после перезагрузки сервера
+# шина ожила сама, без ручного вмешательства.
+OnBootSec=1min
+OnUnitActiveSec=5min
+
+# Разброс, чтобы прогоны не попадали ровно на одну и ту же секунду минуты.
+RandomizedDelaySec=30
+
+# Пропущенные из-за выключенного сервера прогоны не накапливаются: догонять
+# очередь задач пачкой не нужно, они всё равно берутся по одной.
+Persistent=false
+
+Unit=memos-bus.service
+
+[Install]
+WantedBy=timers.target

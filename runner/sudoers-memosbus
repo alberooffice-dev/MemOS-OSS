@@ -1,0 +1,41 @@
+# /etc/sudoers.d/memosbus
+#
+# Точечные права для пользователя раннера. Только чтение состояния — ничего,
+# что меняет систему.
+#
+# Устанавливать ТОЛЬКО через visudo, иначе синтаксическая ошибка ломает sudo
+# целиком для всех пользователей:
+#
+#   sudo visudo -c -f sudoers-memosbus     # проверить
+#   sudo install -m 0440 -o root -g root sudoers-memosbus /etc/sudoers.d/memosbus
+#
+# Проверить, что получилось:
+#   sudo -u memosbus sudo -l
+
+Cmnd_Alias MEMOS_READ = \
+    /usr/bin/systemctl status *, \
+    /usr/bin/systemctl is-active *, \
+    /usr/bin/systemctl is-enabled *, \
+    /usr/bin/systemctl cat *, \
+    /usr/bin/systemctl list-units *, \
+    /usr/bin/systemctl list-timers *, \
+    /usr/bin/journalctl -u * , \
+    /usr/bin/journalctl --no-pager *, \
+    /usr/bin/docker ps, \
+    /usr/bin/docker ps *, \
+    /usr/bin/docker inspect *, \
+    /usr/bin/docker logs *, \
+    /usr/bin/ss -ltnp, \
+    /usr/bin/ss -ltnp *, \
+    /bin/cat /etc/systemd/system/memos*.service
+
+memosbus ALL=(root) NOPASSWD: MEMOS_READ
+
+# Намеренно НЕ выданы:
+#   systemctl start/stop/restart  — раннер не трогает живые сервисы
+#   cat любых .env                — секреты читаются только замаскированными
+#   docker exec / docker run      — это произвольное выполнение кода от root
+#   любые команды к Neo4j/Qdrant/Postgres, меняющие данные
+#
+# Если очередной задаче не хватает права — расширять здесь по одной команде,
+# а не выдавать ALL. Дырка в этом файле = root на хосте MemOS.

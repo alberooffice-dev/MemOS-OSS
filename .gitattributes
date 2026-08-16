@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.service text eol=lf
+*.timer text eol=lf
+sudoers-memosbus text eol=lf
+*.ps1 text eol=crlf

@@ -1,0 +1,38 @@
+[Unit]
+Description=MemOS bus runner — забирает задачи из ветки ops/agent-bus и исполняет их
+Documentation=https://github.com/alberooffice-dev/MemOS-OSS/blob/ops/agent-bus/BUS.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+
+# Отдельный непривилегированный пользователь. Права на чтение живого инстанса
+# выдаются точечно через sudoers (см. ops/runner/sudoers-memosbus), а не от root.
+User=memosbus
+Group=memosbus
+
+WorkingDirectory=/opt/memos-bus
+
+# Токен и пути лежат в файле с правами 0600, не в юните: юнит читается всеми
+# через `systemctl cat`, а EnvironmentFile — нет.
+EnvironmentFile=/etc/memos-bus/runner.env
+
+ExecStart=/opt/memos-bus/runner/memos-bus-runner.sh
+
+# Задача может идти долго; таймер не запустит второй экземпляр, но подстрахуемся.
+TimeoutStartSec=3600
+
+# Ограничения. Не песочница в строгом смысле — раннеру нужно читать конфиги
+# MemOS и ходить в git, — но лишнего не даём.
+NoNewPrivileges=false
+PrivateTmp=false
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/opt/memos-bus /var/log/memos-bus
+
+StandardOutput=append:/var/log/memos-bus/runner.log
+StandardError=append:/var/log/memos-bus/runner.log
+
+[Install]
+WantedBy=multi-user.target

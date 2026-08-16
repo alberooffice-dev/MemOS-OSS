@@ -1,0 +1,70 @@
+{
+  "$comment": [
+    "Настройки Claude Code для раннера шины. Кладётся в .claude/settings.json",
+    "каталога шины и рабочей копии.",
+    "",
+    "Правила deny имеют приоритет над allow во всех областях и над --allowedTools",
+    "из командной строки. Поэтому опасные вещи запрещаются здесь, а не полагаются",
+    "на то, что раннер не передаст лишний инструмент."
+  ],
+
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/id_rsa*)",
+      "Read(**/id_ed25519*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(/etc/memos-bus/**)",
+      "Read(/etc/shadow)",
+
+      "Bash(rm -rf *)",
+      "Bash(sudo rm *)",
+      "Bash(mkfs*)",
+      "Bash(dd *)",
+      "Bash(shutdown*)",
+      "Bash(reboot*)",
+      "Bash(systemctl stop *)",
+      "Bash(systemctl restart *)",
+      "Bash(systemctl disable *)",
+      "Bash(docker rm *)",
+      "Bash(docker stop *)",
+      "Bash(docker compose down*)",
+
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean -*)",
+
+      "Bash(curl * | *)",
+      "Bash(wget * | *)",
+      "Bash(* | bash)",
+      "Bash(* | sh)",
+
+      "Bash(psql * -c *DROP*)",
+      "Bash(psql * -c *DELETE*)",
+      "Bash(psql * -c *TRUNCATE*)"
+    ]
+  },
+
+  "$comment_deny": [
+    "Разбор нескольких правил, которые выглядят избыточными, но не являются:",
+    "",
+    "systemctl stop/restart — диагностика не должна ронять живой MemOS. Чтение",
+    "  статуса (systemctl status, is-active, cat) остаётся разрешённым.",
+    "",
+    "git push --force и reset --hard — раннер пушит только в ops/agent-bus, но",
+    "  ошибка в задаче не должна иметь возможности переписать историю.",
+    "",
+    "curl|bash — классический вектор: задача, содержащая ссылку на скрипт,",
+    "  не должна уметь его выполнить.",
+    "",
+    "Read(.env) — единственный надёжный способ не утечь секретам это не читать",
+    "  их вовсе. Что нужно из конфига, раннер отдаёт уже замаскированным."
+  ],
+
+  "cleanupPeriodDays": 30
+}

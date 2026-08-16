@@ -1,0 +1,32 @@
+{
+  "id": "0001-diagnostics",
+  "mode": "readonly",
+  "workdir": "bus",
+  "description": "Снять состояние живого инстанса MemOS; найти agent_token.py и agent_context_models.py",
+
+  "allowedTools": "Read,Glob,Grep,Write,Edit,Bash(bash tasks/0001-diagnostics/memos-diag.sh*),Bash(sudo -l),Bash(sudo systemctl status*),Bash(sudo systemctl is-active*),Bash(sudo systemctl is-enabled*),Bash(sudo systemctl cat*),Bash(sudo systemctl list-units*),Bash(sudo journalctl*),Bash(sudo docker ps*),Bash(sudo docker inspect*),Bash(sudo docker logs*),Bash(sudo ss -ltnp*),Bash(sudo find /*),Bash(ps *),Bash(ls *),Bash(cat *),Bash(head *),Bash(tail *),Bash(stat *),Bash(sha256sum *),Bash(file *),Bash(find *),Bash(grep *),Bash(wc *),Bash(curl -s http://127.0.0.1:*),Bash(curl -sI http://127.0.0.1:*),Bash(git log*),Bash(git status*),Bash(git diff*),Bash(git remote*),Bash(git stash list*),Bash(git fsck*),Bash(git rev-parse*),Bash(python3 *),Bash(hostname*),Bash(date*),Bash(df *),Bash(free *),Bash(id*),Bash(which *),Bash(mkdir -p results/*),Bash(cp *)",
+
+  "maxTurns": 60,
+  "timeoutSeconds": 1800,
+
+  "$comment": [
+    "Инструменты выданы под конкретно эту задачу и намеренно узко.",
+    "",
+    "Write и Edit нужны, чтобы исполнитель написал REPORT.md сам — без них",
+    "раннер положит только заглушку с сырым выводом, а связного отчёта не будет.",
+    "Запись ограничена каталогом шины; deny-правила в .claude/settings.json",
+    "закрывают чтение .env, ключей и всё разрушительное независимо от того,",
+    "что перечислено здесь.",
+    "",
+    "curl разрешён только на 127.0.0.1: диагностика не должна ходить наружу.",
+    "",
+    "git — только читающие подкоманды. Коммит и пуш делает раннер, не Claude:",
+    "так исключён случай, когда неудачная задача пушит что-то от своего имени.",
+    "",
+    "sudo-команды дублируют список из /etc/sudoers.d/memosbus. Настоящее",
+    "ограничение задаёт sudoers; здесь — чтобы не тратить ходы на запрещённое.",
+    "",
+    "timeoutSeconds=1800: диагностика с find по всей ФС небыстрая, а обрыв на",
+    "середине даст отчёт без главного ответа."
+  ]
+}
